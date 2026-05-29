@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Meal Planner | Lista de compras</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="assets/css/base.css" />
+    <link rel="stylesheet" href="assets/css/layout.css" />
+    <link rel="stylesheet" href="assets/css/components.css" />
+    <link rel="stylesheet" href="assets/css/pages.css" />
+    <style>
+      .presupuesto-banner {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 14px;
+        margin-top: 18px;
+      }
+      .presupuesto-card {
+        background: white;
+        border: 1px solid #E5E7EB;
+        border-radius: 10px;
+        padding: 16px 20px;
+      }
+      .presupuesto-card.total {
+        background: linear-gradient(135deg, #2E5C8A 0%, #1F3A5F 100%);
+        color: white;
+        border: none;
+      }
+      .presupuesto-card span.label {
+        display: block;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: .5px;
+        color: #6B7280;
+      }
+      .presupuesto-card.total span.label { color: #C9DAEC; }
+      .presupuesto-card strong.value {
+        display: block;
+        font-size: 24px;
+        margin-top: 6px;
+        color: #1F3A5F;
+      }
+      .presupuesto-card.total strong.value { color: white; }
+      .compras-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 18px;
+        margin-top: 20px;
+      }
+      .compras-categoria {
+        background: white;
+        border-radius: 10px;
+        border: 1px solid #E5E7EB;
+        padding: 18px 20px;
+      }
+      .compras-categoria h3 {
+        margin: 0 0 14px;
+        color: #2E5C8A;
+        font-size: 15px;
+        text-transform: uppercase;
+        letter-spacing: .5px;
+        border-bottom: 2px solid #E8F1FA;
+        padding-bottom: 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+      .compras-categoria h3 .subtotal {
+        font-size: 13px;
+        color: #2E7D32;
+        font-weight: 700;
+        letter-spacing: 0;
+        text-transform: none;
+      }
+      .compra-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 0;
+        border-bottom: 1px solid #F3F4F6;
+      }
+      .compra-item:last-child { border-bottom: none; }
+      .compra-item .nombre { color: #1F2937; }
+      .compra-item .cantidad { color: #2E5C8A; font-weight: 600; }
+      .compra-item .precio { color: #2E7D32; font-size: 12px; margin-left: 8px; }
+      .compra-item input[type="checkbox"] { margin-right: 10px; transform: scale(1.2); }
+      .compra-item.checked .nombre { text-decoration: line-through; color: #9CA3AF; }
+    </style>
+  </head>
+  <body data-page="shopping">
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar"></aside>
+      <main class="main-content">
+        <div class="main-content__inner">
+          <header class="topbar" id="topbar"></header>
+
+          <section class="page-header">
+            <div>
+              <span class="eyebrow">Compras</span>
+              <h1>Lista de compras</h1>
+              <p id="resumen">Calculando ingredientes a partir de tu plan semanal...</p>
+            </div>
+            <div class="inline-actions">
+              <a class="button button--secondary" href="planificador.html">Ver plan</a>
+              <button class="button button--primary" id="btnImprimir">Imprimir</button>
+            </div>
+          </section>
+
+          <div id="presupuestoBanner" class="presupuesto-banner" style="display:none;"></div>
+
+          <div id="comprasGrid" class="compras-grid"></div>
+          <div id="emptyState" style="display: none; text-align: center; padding: 60px 20px; color: #6B7280;">
+            <h2 style="color: #6B7280;">No hay nada que comprar</h2>
+            <p>Asigna comidas a tu plan semanal para que se generen los ingredientes a comprar.</p>
+            <a class="button button--primary" href="asignar-comida.html" style="margin-top: 12px; display: inline-block;">Asignar primera comida</a>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script src="assets/js/api.js"></script>
+    <script src="assets/js/app.js"></script>
+    <script>
+      document.getElementById('btnImprimir').addEventListener('click', () => window.print());
+
+      function dinero(v) {
+        return '$ ' + Number(v || 0).toLocaleString('es-CO');
+      }
+
+      document.addEventListener('mealplan:ready', async () => {
+        try {
+          const plan = await window.API.planes.activo();
+          const lista = await window.API.listaCompras.generar(plan.id);
+
+          if (!lista.categorias || lista.categorias.length === 0) {
+            document.getElementById('emptyState').style.display = 'block';
+            document.getElementById('resumen').textContent = 'Tu plan está vacío.';
+            return;
+          }
+
+          document.getElementById('resumen').textContent =
+            lista.totalIngredientes + ' ingredientes en ' + lista.categorias.length +
+            ' categorías, basado en ' + lista.totalComidas + ' comidas planificadas.';
+
+          // Banner de presupuesto estimado
+          const banner = document.getElementById('presupuestoBanner');
+          banner.style.display = 'grid';
+          banner.innerHTML =
+            '<div class="presupuesto-card">' +
+              '<span class="label">Comidas planificadas</span>' +
+              '<strong class="value">' + lista.totalComidas + '</strong>' +
+            '</div>' +
+            '<div class="presupuesto-card">' +
+              '<span class="label">Ingredientes a comprar</span>' +
+              '<strong class="value">' + lista.totalIngredientes + '</strong>' +
+            '</div>' +
+            '<div class="presupuesto-card total">' +
+              '<span class="label">Presupuesto estimado semanal</span>' +
+              '<strong class="value">' + dinero(lista.costoTotalEstimado) + '</strong>' +
+            '</div>';
+
+          const grid = document.getElementById('comprasGrid');
+          grid.innerHTML = lista.categorias.map(function (cat) {
+            return '<div class="compras-categoria">' +
+              '<h3>' + UI.esc(cat.categoria) +
+                '<span class="subtotal">' + dinero(cat.subtotalCategoria) + '</span>' +
+              '</h3>' +
+              cat.items.map(function (it) {
+                var precioTxt = (it.subtotal != null && Number(it.subtotal) > 0)
+                  ? '<span class="precio">' + dinero(it.subtotal) + '</span>' : '';
+                return '<label class="compra-item" style="cursor: pointer;">' +
+                  '<span style="display: flex; align-items: center;">' +
+                    '<input type="checkbox" onchange="this.closest(\'.compra-item\').classList.toggle(\'checked\', this.checked)" />' +
+                    '<span class="nombre">' + UI.esc(it.ingrediente) + '</span>' +
+                  '</span>' +
+                  '<span><span class="cantidad">' + UI.num(it.cantidad) + ' ' + UI.esc(it.unidad) + '</span>' +
+                  precioTxt + '</span>' +
+                '</label>';
+              }).join('') +
+            '</div>';
+          }).join('');
+        } catch (e) {
+          if (e.status === 404) {
+            document.getElementById('emptyState').style.display = 'block';
+            document.getElementById('resumen').textContent = 'No tienes un plan semanal activo.';
+          } else {
+            UI.toast('Error: ' + e.message, 'error');
+          }
+        }
+      });
+    </script>
+  </body>
+</html>

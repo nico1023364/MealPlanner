@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Meal Planner | Recetas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="assets/css/base.css" />
+    <link rel="stylesheet" href="assets/css/layout.css" />
+    <link rel="stylesheet" href="assets/css/components.css" />
+    <link rel="stylesheet" href="assets/css/pages.css" />
+  </head>
+  <body data-page="recipes">
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar"></aside>
+      <main class="main-content">
+        <div class="main-content__inner">
+          <header class="topbar" id="topbar"></header>
+
+          <section class="table-card">
+            <div class="page-header">
+              <div>
+                <span class="eyebrow">Catálogo</span>
+                <h1>Recetas</h1>
+                <p>Administra las recetas disponibles y consulta su información principal.</p>
+              </div>
+              <div class="inline-actions">
+                <a class="button button--secondary" href="ingredientes.html">Ingredientes</a>
+                <a class="button button--primary" href="receta-nueva.html">Nueva receta</a>
+              </div>
+            </div>
+
+            <div class="filter-row" style="margin-bottom: 18px;">
+              <label class="filter-field">
+                <span class="field-label">Buscar</span>
+                <input type="text" id="filtroNombre" placeholder="Nombre de receta" />
+              </label>
+              <label class="filter-field">
+                <span class="field-label">Tipo</span>
+                <select id="filtroTipo">
+                  <option value="">Todos</option>
+                  <option value="DESAYUNO">Desayuno</option>
+                  <option value="ALMUERZO">Almuerzo</option>
+                  <option value="CENA">Cena</option>
+                </select>
+              </label>
+              <label class="filter-field">
+                <span class="field-label">Favoritas</span>
+                <select id="filtroFavoritas">
+                  <option value="">Todas</option>
+                  <option value="si">Solo favoritas</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Nombre</th>
+                    <th>Tipo</th>
+                    <th>Tiempo</th>
+                    <th>Porciones</th>
+                    <th>Ingredientes</th>
+                    <th>Favorita</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="recetasTbody">
+                  <tr><td colspan="7" style="text-align: center; padding: 30px; color: #6B7280;">Cargando recetas...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script src="assets/js/api.js"></script>
+    <script src="assets/js/app.js"></script>
+    <script>
+      let recetasCache = [];
+
+      function renderRecetas(recetas) {
+        const tbody = document.getElementById('recetasTbody');
+        if (recetas.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 30px; color: #6B7280;">No hay recetas para mostrar.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = recetas.map(r => `
+          <tr>
+            <td><strong>${UI.esc(r.nombre)}</strong></td>
+            <td>${UI.textoComida(r.tipoComida)}</td>
+            <td>${r.tiempoPreparacion ? r.tiempoPreparacion + ' min' : '—'}</td>
+            <td>${r.porciones || '—'}</td>
+            <td>${r.ingredientes ? r.ingredientes.length : 0}</td>
+            <td>
+              <button class="link-action" onclick="toggleFav(${r.id})" style="background:none;border:none;cursor:pointer;font-size:18px;">
+                ${r.favorita ? '★' : '☆'}
+              </button>
+            </td>
+            <td>
+              <div class="table-actions">
+                <a class="link-action" href="receta-detalle.html?id=${r.id}">Ver</a>
+                <a class="link-action" href="receta-editar.html?id=${r.id}">Editar</a>
+                <button class="link-action" type="button" onclick="eliminarReceta(${r.id})">Eliminar</button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      function aplicarFiltros() {
+        const nombre = document.getElementById('filtroNombre').value.toLowerCase();
+        const tipo = document.getElementById('filtroTipo').value;
+        const favoritas = document.getElementById('filtroFavoritas').value;
+        let filtradas = recetasCache;
+        if (nombre) filtradas = filtradas.filter(r => r.nombre.toLowerCase().includes(nombre));
+        if (tipo) filtradas = filtradas.filter(r => r.tipoComida === tipo);
+        if (favoritas === 'si') filtradas = filtradas.filter(r => r.favorita);
+        renderRecetas(filtradas);
+      }
+
+      window.toggleFav = async function (id) {
+        try {
+          await window.API.recetas.toggleFavorita(id);
+          await cargar();
+        } catch (e) { UI.toast('Error: ' + e.message, 'error'); }
+      };
+
+      window.eliminarReceta = async function (id) {
+        if (!confirm('¿Eliminar esta receta? Esta acción no se puede deshacer.')) return;
+        try {
+          await window.API.recetas.eliminar(id);
+          UI.toast('Receta eliminada', 'success');
+          await cargar();
+        } catch (e) { UI.toast('Error: ' + e.message, 'error'); }
+      };
+
+      async function cargar() {
+        try {
+          recetasCache = await window.API.recetas.listar();
+          aplicarFiltros();
+        } catch (e) { UI.toast('Error al cargar recetas: ' + e.message, 'error'); }
+      }
+
+      document.addEventListener('mealplan:ready', () => {
+        cargar();
+        ['filtroNombre', 'filtroTipo', 'filtroFavoritas'].forEach(id =>
+          document.getElementById(id).addEventListener('input', aplicarFiltros));
+      });
+    </script>
+  </body>
+</html>

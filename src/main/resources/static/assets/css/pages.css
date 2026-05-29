@@ -1,0 +1,43 @@
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 1.2fr .8fr;
+  gap: 18px;
+}
+
+.dashboard-stack {
+  display: grid;
+  gap: 18px;
+}
+
+.recipe-layout,
+.shopping-layout,
+.ingredients-layout,
+.settings-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 18px;
+}
+
+.form-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 18px;
+}
+
+.recipe-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 18px;
+}
+
+@media (max-width: 1080px) {
+  .dashboard-grid,
+  .recipe-layout,
+  .shopping-layout,
+  .ingredients-layout,
+  .settings-layout,
+  .form-layout,
+  .recipe-hero {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Meal Planner | Detalle de receta</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="assets/css/base.css" />
+    <link rel="stylesheet" href="assets/css/layout.css" />
+    <link rel="stylesheet" href="assets/css/components.css" />
+    <link rel="stylesheet" href="assets/css/pages.css" />
+  </head>
+  <body data-page="recipe-detail">
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar"></aside>
+      <main class="main-content">
+        <div class="main-content__inner">
+          <header class="topbar" id="topbar"></header>
+
+          <section class="page-header">
+            <div>
+              <span class="eyebrow">Receta</span>
+              <h1 id="recetaNombre">Cargando...</h1>
+              <p id="recetaDescripcion"></p>
+            </div>
+            <div class="inline-actions">
+              <a class="button button--secondary" href="recetas.html">Volver</a>
+              <a class="button button--primary" id="btnEditar" href="#">Editar</a>
+            </div>
+          </section>
+
+          <section class="dashboard-grid" style="grid-template-columns: 1fr 1fr; gap: 20px;">
+            <div class="card">
+              <h2>Información</h2>
+              <dl style="display: grid; grid-template-columns: 130px 1fr; gap: 10px 14px; margin-top: 16px;">
+                <dt style="color: #6B7280;">Tipo</dt> <dd id="recetaTipo">—</dd>
+                <dt style="color: #6B7280;">Tiempo prep.</dt> <dd id="recetaTiempo">—</dd>
+                <dt style="color: #6B7280;">Porciones</dt> <dd id="recetaPorciones">—</dd>
+                <dt style="color: #6B7280;">Disponible</dt> <dd id="recetaDisponible">—</dd>
+                <dt style="color: #6B7280;">Favorita</dt> <dd id="recetaFavorita">—</dd>
+              </dl>
+            </div>
+
+            <div class="card">
+              <h2>Ingredientes</h2>
+              <ul id="ingredientesList" style="list-style: none; padding: 0; margin: 16px 0 0;"></ul>
+            </div>
+          </section>
+
+          <section class="card" style="margin-top: 20px;">
+            <h2>Pasos de preparación</h2>
+            <ol id="pasosList" style="margin-top: 16px; padding-left: 22px;"></ol>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script src="assets/js/api.js"></script>
+    <script src="assets/js/app.js"></script>
+    <script>
+      const id = new URLSearchParams(location.search).get('id');
+      if (!id) { location.href = 'recetas.html'; }
+
+      document.addEventListener('mealplan:ready', async () => {
+        try {
+          const r = await window.API.recetas.obtener(id);
+          document.getElementById('recetaNombre').textContent = r.nombre;
+          document.getElementById('recetaDescripcion').textContent = r.descripcion || '';
+          document.getElementById('recetaTipo').textContent = UI.textoComida(r.tipoComida);
+          document.getElementById('recetaTiempo').textContent = r.tiempoPreparacion ? r.tiempoPreparacion + ' minutos' : '—';
+          document.getElementById('recetaPorciones').textContent = r.porciones || '—';
+          document.getElementById('recetaDisponible').textContent = r.disponible ? 'Sí' : 'No';
+          document.getElementById('recetaFavorita').textContent = r.favorita ? 'Sí ★' : 'No';
+          document.getElementById('btnEditar').href = `receta-editar.html?id=${r.id}`;
+
+          document.getElementById('ingredientesList').innerHTML = (r.ingredientes || []).map(i => `
+            <li style="padding: 8px 0; border-bottom: 1px solid #E5E7EB; display: flex; justify-content: space-between;">
+              <span>${UI.esc(i.ingrediente.nombre)}</span>
+              <strong>${UI.num(i.cantidad)} ${UI.esc(i.unidad)}</strong>
+            </li>
+          `).join('') || '<li style="color: #6B7280;">No hay ingredientes</li>';
+
+          document.getElementById('pasosList').innerHTML = (r.pasos || []).map(p => `
+            <li style="margin-bottom: 8px;">${UI.esc(p.descripcion)}</li>
+          `).join('') || '<li style="color: #6B7280;">No hay pasos</li>';
+        } catch (e) {
+          UI.toast('Error al cargar receta: ' + e.message, 'error');
+        }
+      });
+    </script>
+  </body>
+</html>

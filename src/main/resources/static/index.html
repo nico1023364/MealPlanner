@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Meal Planner | Inicio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="assets/css/base.css" />
+    <link rel="stylesheet" href="assets/css/layout.css" />
+    <link rel="stylesheet" href="assets/css/components.css" />
+    <link rel="stylesheet" href="assets/css/pages.css" />
+  </head>
+  <body data-page="dashboard">
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar"></aside>
+      <main class="main-content">
+        <div class="main-content__inner">
+          <header class="topbar" id="topbar"></header>
+
+          <section class="page-header">
+            <div>
+              <span class="eyebrow">Bienvenido</span>
+              <h1 id="welcomeTitle">Hola</h1>
+              <p>Resumen rápido de tu actividad en MealPlan.</p>
+            </div>
+            <div class="inline-actions">
+              <a class="button button--secondary" href="planificador.html">Ver plan semanal</a>
+              <a class="button button--primary" href="receta-nueva.html">Nueva receta</a>
+            </div>
+          </section>
+
+          <section class="kpi-grid">
+            <div class="kpi-card">
+              <span class="kpi-card__label">Recetas registradas</span>
+              <strong class="kpi-card__value" id="kpiRecetas">—</strong>
+              <span class="kpi-card__hint" id="kpiRecetasHint">Recetas en tu catálogo</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-card__label">Ingredientes</span>
+              <strong class="kpi-card__value" id="kpiIngredientes">—</strong>
+              <span class="kpi-card__hint">En el catálogo del sistema</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-card__label">Comidas planificadas</span>
+              <strong class="kpi-card__value" id="kpiComidas">—</strong>
+              <span class="kpi-card__hint" id="kpiComidasHint">Esta semana</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-card__label">Recetas favoritas</span>
+              <strong class="kpi-card__value" id="kpiFavoritas">—</strong>
+              <span class="kpi-card__hint">Marcadas como favoritas</span>
+            </div>
+          </section>
+
+          <section class="dashboard-grid" style="margin-top: 24px;">
+            <div class="card">
+              <div class="card__header">
+                <h2>Próximas comidas</h2>
+                <a class="link-action" href="planificador.html">Ver plan completo</a>
+              </div>
+              <div id="proximasComidas" class="empty-state">Cargando...</div>
+            </div>
+
+            <div class="card">
+              <div class="card__header">
+                <h2>Recetas favoritas</h2>
+                <a class="link-action" href="recetas.html">Todas las recetas</a>
+              </div>
+              <div id="recetasFavoritas" class="empty-state">Cargando...</div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script src="assets/js/api.js"></script>
+    <script src="assets/js/app.js"></script>
+    <script>
+      document.addEventListener('mealplan:ready', async (e) => {
+        const usuario = e.detail;
+        document.getElementById('welcomeTitle').textContent = `Hola, ${usuario.nombre}`;
+
+        try {
+          const [recetas, ingredientes, planActivo] = await Promise.all([
+            window.API.recetas.listar(),
+            window.API.ingredientes.listar(),
+            window.API.planes.activo().catch(() => null),
+          ]);
+
+          document.getElementById('kpiRecetas').textContent = recetas.length;
+          document.getElementById('kpiIngredientes').textContent = ingredientes.length;
+          document.getElementById('kpiFavoritas').textContent =
+            recetas.filter(r => r.favorita).length;
+
+          let comidas = [];
+          if (planActivo) {
+            comidas = await window.API.comidas.listar(planActivo.id);
+            document.getElementById('kpiComidas').textContent = comidas.length;
+            document.getElementById('kpiComidasHint').textContent =
+              `Plan: ${planActivo.fechaInicio} a ${planActivo.fechaFin}`;
+          } else {
+            document.getElementById('kpiComidas').textContent = '0';
+            document.getElementById('kpiComidasHint').textContent = 'Sin plan activo';
+          }
+
+          // Próximas comidas (primeras 5)
+          const proximasEl = document.getElementById('proximasComidas');
+          if (comidas.length === 0) {
+            proximasEl.innerHTML = '<p style="padding: 16px 0; color: #6B7280;">No hay comidas programadas. Crea o asigna una desde el planificador.</p>';
+          } else {
+            const orden = ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO'];
+            const tipoOrden = { DESAYUNO: 0, ALMUERZO: 1, CENA: 2 };
+            comidas.sort((a, b) => {
+              const d = orden.indexOf(a.diaSemana) - orden.indexOf(b.diaSemana);
+              if (d !== 0) return d;
+              return tipoOrden[a.tipoComida] - tipoOrden[b.tipoComida];
+            });
+            proximasEl.innerHTML = `
+              <table class="data-table">
+                <thead><tr><th>Día</th><th>Tipo</th><th>Receta</th><th>Hora</th></tr></thead>
+                <tbody>
+                  ${comidas.slice(0, 5).map(c => `
+                    <tr>
+                      <td>${UI.textoDia(c.diaSemana)}</td>
+                      <td>${UI.textoComida(c.tipoComida)}</td>
+                      <td>${UI.esc(c.receta?.nombre || '—')}</td>
+                      <td>${c.hora ? c.hora.substring(0,5) : '—'}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            `;
+          }
+
+          // Recetas favoritas
+          const favEl = document.getElementById('recetasFavoritas');
+          const favoritas = recetas.filter(r => r.favorita);
+          if (favoritas.length === 0) {
+            favEl.innerHTML = '<p style="padding: 16px 0; color: #6B7280;">Aún no has marcado recetas como favoritas.</p>';
+          } else {
+            favEl.innerHTML = `
+              <ul style="list-style: none; padding: 0; margin: 0;">
+                ${favoritas.slice(0, 6).map(r => `
+                  <li style="padding: 10px 0; border-bottom: 1px solid #E5E7EB; display: flex; justify-content: space-between;">
+                    <span><strong>${UI.esc(r.nombre)}</strong> · ${UI.textoComida(r.tipoComida)}</span>
+                    <a href="receta-detalle.html?id=${r.id}" class="link-action">Ver</a>
+                  </li>
+                `).join('')}
+              </ul>
+            `;
+          }
+        } catch (err) {
+          UI.toast('Error al cargar el dashboard: ' + err.message, 'error');
+        }
+      });
+    </script>
+  </body>
+</html>

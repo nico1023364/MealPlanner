@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Meal Planner | Ingrediente</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="assets/css/base.css" />
+    <link rel="stylesheet" href="assets/css/layout.css" />
+    <link rel="stylesheet" href="assets/css/components.css" />
+    <link rel="stylesheet" href="assets/css/pages.css" />
+  </head>
+  <body data-page="new-ingredient">
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar"></aside>
+      <main class="main-content">
+        <div class="main-content__inner">
+          <header class="topbar" id="topbar"></header>
+
+          <section class="page-header">
+            <div>
+              <span class="eyebrow">Ingredientes</span>
+              <h1 id="pageTitle">Nuevo ingrediente</h1>
+              <p>Agrega un nuevo ingrediente al catálogo del sistema.</p>
+            </div>
+            <div class="inline-actions">
+              <a class="button button--secondary" href="ingredientes.html">Cancelar</a>
+              <button class="button button--primary" id="btnGuardar">Guardar</button>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+              <label class="filter-field" style="grid-column: 1 / -1;">
+                <span class="field-label">Nombre *</span>
+                <input type="text" id="nombre" required maxlength="80" />
+              </label>
+              <label class="filter-field">
+                <span class="field-label">Unidad base *</span>
+                <input type="text" id="unidadBase" placeholder="g, ml, unidad..." required maxlength="20" />
+              </label>
+              <label class="filter-field">
+                <span class="field-label">Categoría *</span>
+                <select id="categoriaId" required></select>
+              </label>
+              <label class="filter-field" style="grid-column: 1 / -1;">
+                <span class="field-label">Precio de referencia (por unidad base)</span>
+                <input type="number" id="precioReferencia" min="0" step="0.01" placeholder="Ej: 12 (precio de 1 g, 1 ml o 1 unidad)" />
+                <small style="color:#6B7280; margin-top:4px;">Opcional. Se usa para estimar el presupuesto de la lista de compras.</small>
+              </label>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script src="assets/js/api.js"></script>
+    <script src="assets/js/app.js"></script>
+    <script>
+      const editId = new URLSearchParams(location.search).get('id');
+
+      document.getElementById('btnGuardar').addEventListener('click', async () => {
+        const precioRaw = document.getElementById('precioReferencia').value;
+        const data = {
+          nombre: document.getElementById('nombre').value.trim(),
+          unidadBase: document.getElementById('unidadBase').value.trim(),
+          precioReferencia: precioRaw === '' ? null : parseFloat(precioRaw),
+          categoriaId: parseInt(document.getElementById('categoriaId').value),
+        };
+        if (!data.nombre || !data.unidadBase || !data.categoriaId) {
+          UI.toast('Completa todos los campos obligatorios', 'error'); return;
+        }
+        if (data.precioReferencia != null && data.precioReferencia < 0) {
+          UI.toast('El precio no puede ser negativo', 'error'); return;
+        }
+        try {
+          if (editId) {
+            await window.API.ingredientes.actualizar(editId, data);
+            UI.toast('Ingrediente actualizado', 'success');
+          } else {
+            await window.API.ingredientes.crear(data);
+            UI.toast('Ingrediente creado', 'success');
+          }
+          setTimeout(() => location.href = 'ingredientes.html', 600);
+        } catch (e) { UI.toast('Error: ' + e.message, 'error'); }
+      });
+
+      document.addEventListener('mealplan:ready', async () => {
+        try {
+          const cats = await window.API.categorias.listar();
+          const sel = document.getElementById('categoriaId');
+          sel.innerHTML = cats.map(c => `<option value="${c.id}">${UI.esc(c.nombre)}</option>`).join('');
+
+          if (editId) {
+            document.getElementById('pageTitle').textContent = 'Editar ingrediente';
+            const i = await window.API.ingredientes.obtener(editId);
+            document.getElementById('nombre').value = i.nombre;
+            document.getElementById('unidadBase').value = i.unidadBase;
+            document.getElementById('precioReferencia').value =
+              (i.precioReferencia != null) ? i.precioReferencia : '';
+            document.getElementById('categoriaId').value = i.categoria.id;
+          }
+        } catch (e) { UI.toast('Error: ' + e.message, 'error'); }
+      });
+    </script>
+  </body>
+</html>

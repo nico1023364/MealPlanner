@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Meal Planner | Asignar comida</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="assets/css/base.css" />
+    <link rel="stylesheet" href="assets/css/layout.css" />
+    <link rel="stylesheet" href="assets/css/components.css" />
+    <link rel="stylesheet" href="assets/css/pages.css" />
+  </head>
+  <body data-page="assign-meal">
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar"></aside>
+      <main class="main-content">
+        <div class="main-content__inner">
+          <header class="topbar" id="topbar"></header>
+
+          <section class="page-header">
+            <div>
+              <span class="eyebrow">Plan semanal</span>
+              <h1>Asignar comida</h1>
+              <p>Selecciona una receta y un horario para programarla en tu plan semanal.</p>
+            </div>
+            <div class="inline-actions">
+              <a class="button button--secondary" href="planificador.html">Cancelar</a>
+              <button class="button button--primary" id="btnAsignar">Asignar al plan</button>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+              <label class="filter-field">
+                <span class="field-label">Día *</span>
+                <select id="diaSemana" required>
+                  <option value="LUNES">Lunes</option>
+                  <option value="MARTES">Martes</option>
+                  <option value="MIERCOLES">Miércoles</option>
+                  <option value="JUEVES">Jueves</option>
+                  <option value="VIERNES">Viernes</option>
+                  <option value="SABADO">Sábado</option>
+                  <option value="DOMINGO">Domingo</option>
+                </select>
+              </label>
+              <label class="filter-field">
+                <span class="field-label">Tipo de comida *</span>
+                <select id="tipoComida" required>
+                  <option value="DESAYUNO">Desayuno</option>
+                  <option value="ALMUERZO">Almuerzo</option>
+                  <option value="CENA">Cena</option>
+                </select>
+              </label>
+              <label class="filter-field">
+                <span class="field-label">Hora</span>
+                <input type="time" id="hora" />
+              </label>
+              <label class="filter-field">
+                <span class="field-label">Receta *</span>
+                <select id="recetaId" required></select>
+              </label>
+              <label class="filter-field" style="grid-column: 1 / -1;">
+                <span class="field-label">Notas</span>
+                <textarea id="notas" rows="2" style="font-family: inherit; padding: 10px; border-radius: 6px; border: 1px solid #E5E7EB;"></textarea>
+              </label>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script src="assets/js/api.js"></script>
+    <script src="assets/js/app.js"></script>
+    <script>
+      const params = new URLSearchParams(location.search);
+      let planActual;
+
+      document.getElementById('btnAsignar').addEventListener('click', async () => {
+        if (!planActual) { UI.toast('No hay plan activo', 'error'); return; }
+        const data = {
+          planId: planActual.id,
+          recetaId: parseInt(document.getElementById('recetaId').value),
+          diaSemana: document.getElementById('diaSemana').value,
+          tipoComida: document.getElementById('tipoComida').value,
+          hora: document.getElementById('hora').value || null,
+          notas: document.getElementById('notas').value.trim() || null,
+        };
+        if (!data.recetaId) { UI.toast('Selecciona una receta', 'error'); return; }
+        try {
+          await window.API.comidas.asignar(data);
+          UI.toast('Comida asignada al plan', 'success');
+          setTimeout(() => location.href = 'planificador.html', 600);
+        } catch (e) {
+          UI.toast(e.status === 409 ? 'Ya hay una comida en ese horario' : ('Error: ' + e.message), 'error');
+        }
+      });
+
+      document.addEventListener('mealplan:ready', async () => {
+        try {
+          planActual = await window.API.planes.activo();
+        } catch (e) {
+          // No hay plan activo: crear uno por defecto (semana actual)
+          const hoy = new Date();
+          const dow = hoy.getDay() || 7;
+          const lunes = new Date(hoy); lunes.setDate(hoy.getDate() - (dow - 1));
+          const dom = new Date(lunes); dom.setDate(lunes.getDate() + 6);
+          const fmt = d => d.toISOString().substring(0, 10);
+          try {
+            planActual = await window.API.planes.crear({ fechaInicio: fmt(lunes), fechaFin: fmt(dom) });
+            UI.toast('Plan semanal creado automáticamente', 'info');
+          } catch (err) { UI.toast('No se pudo crear plan: ' + err.message, 'error'); return; }
+        }
+
+        const recetas = await window.API.recetas.listar();
+        const sel = document.getElementById('recetaId');
+        sel.innerHTML = '<option value="">Seleccione una receta...</option>' +
+          recetas.map(r => `<option value="${r.id}">${UI.esc(r.nombre)} (${UI.textoComida(r.tipoComida)})</option>`).join('');
+
+        if (params.get('dia')) document.getElementById('diaSemana').value = params.get('dia');
+        if (params.get('tipo')) document.getElementById('tipoComida').value = params.get('tipo');
+      });
+    </script>
+  </body>
+</html>

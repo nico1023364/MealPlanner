@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Meal Planner | Configuración</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="assets/css/base.css" />
+    <link rel="stylesheet" href="assets/css/layout.css" />
+    <link rel="stylesheet" href="assets/css/components.css" />
+    <link rel="stylesheet" href="assets/css/pages.css" />
+  </head>
+  <body data-page="settings">
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar"></aside>
+      <main class="main-content">
+        <div class="main-content__inner">
+          <header class="topbar" id="topbar"></header>
+
+          <section class="page-header">
+            <div>
+              <span class="eyebrow">Configuración</span>
+              <h1>Mi cuenta</h1>
+              <p>Información de tu perfil de usuario.</p>
+            </div>
+          </section>
+
+          <section class="card" style="max-width: 600px;">
+            <h2>Datos del perfil</h2>
+            <dl style="display: grid; grid-template-columns: 160px 1fr; gap: 14px 18px; margin-top: 20px;">
+              <dt style="color: #6B7280;">ID de usuario</dt> <dd id="userId">—</dd>
+              <dt style="color: #6B7280;">Nombre</dt>        <dd id="userNombre">—</dd>
+              <dt style="color: #6B7280;">Correo</dt>        <dd id="userEmail">—</dd>
+              <dt style="color: #6B7280;">Fecha de registro</dt> <dd id="userFecha">—</dd>
+            </dl>
+          </section>
+
+          <section class="card" style="margin-top: 20px; max-width: 600px;">
+            <h2>Sesión</h2>
+            <p style="color: #6B7280; margin-top: 12px;">Cierra tu sesión actual en MealPlan.</p>
+            <button id="btnLogout" class="button button--primary" style="margin-top: 14px;">Cerrar sesión</button>
+          </section>
+
+          <section class="card" style="margin-top: 20px; max-width: 600px; background: #F9FAFB;">
+            <h2 style="font-size: 16px;">Acerca del sistema</h2>
+            <p style="color: #6B7280; margin-top: 8px; font-size: 14px;">
+              <strong>MealPlan v1.0</strong> · Proyecto de aula · Universidad Compensar 2026-1<br>
+              Desarrollo de Software Web Back-End · Spring Boot 3.2 + MySQL 8<br>
+              Documentación de la API: <a href="swagger-ui.html" target="_blank">Swagger UI</a>
+            </p>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script src="assets/js/api.js"></script>
+    <script src="assets/js/app.js"></script>
+    <script>
+      document.getElementById('btnLogout').addEventListener('click', async () => {
+        try { await window.API.auth.logout(); } catch (_) {}
+        location.href = 'login.html';
+      });
+
+      document.addEventListener('mealplan:ready', (e) => {
+        const u = e.detail;
+        document.getElementById('userId').textContent = u.id;
+        document.getElementById('userNombre').textContent = u.nombre;
+        document.getElementById('userEmail').textContent = u.email;
+        document.getElementById('userFecha').textContent = u.fechaRegistro
+          ? new Date(u.fechaRegistro).toLocaleString('es-CO') : '—';
+      });
+    </script>
+  </body>
+</html>

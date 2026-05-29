@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Meal Planner | Plan semanal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="assets/css/base.css" />
+    <link rel="stylesheet" href="assets/css/layout.css" />
+    <link rel="stylesheet" href="assets/css/components.css" />
+    <link rel="stylesheet" href="assets/css/pages.css" />
+    <style>
+      .planner-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 12px;
+        margin-top: 20px;
+      }
+      .day-col {
+        background: white;
+        border: 1px solid #E5E7EB;
+        border-radius: 10px;
+        padding: 14px 10px;
+        min-height: 380px;
+      }
+      .day-col h3 {
+        font-size: 14px;
+        margin: 0 0 12px;
+        text-align: center;
+        color: #2E5C8A;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+      .meal-slot {
+        background: #F3F4F6;
+        border-radius: 8px;
+        padding: 10px;
+        margin-bottom: 10px;
+        font-size: 13px;
+      }
+      .meal-slot.empty {
+        border: 1.5px dashed #D1D5DB;
+        background: white;
+        text-align: center;
+        color: #9CA3AF;
+        padding: 14px 8px;
+      }
+      .meal-slot strong { color: #2E5C8A; display: block; font-size: 11px; text-transform: uppercase; }
+      .meal-slot .receta-nom { color: #1F2937; font-weight: 600; margin-top: 4px; display: block; }
+      .meal-slot .meal-actions { margin-top: 6px; }
+      .meal-slot .meal-actions a { font-size: 11px; color: #C62828; cursor: pointer; }
+      .add-link {
+        color: #2E5C8A;
+        font-size: 12px;
+        text-decoration: none;
+        font-weight: 500;
+      }
+    </style>
+  </head>
+  <body data-page="planner">
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar"></aside>
+      <main class="main-content">
+        <div class="main-content__inner">
+          <header class="topbar" id="topbar"></header>
+
+          <section class="page-header">
+            <div>
+              <span class="eyebrow">Plan semanal</span>
+              <h1 id="planTitulo">Cargando plan...</h1>
+              <p id="planFechas"></p>
+            </div>
+            <div class="inline-actions">
+              <a class="button button--secondary" href="compras.html">Lista de compras</a>
+              <a class="button button--primary" href="asignar-comida.html">Asignar comida</a>
+            </div>
+          </section>
+
+          <div id="plannerGrid" class="planner-grid"></div>
+        </div>
+      </main>
+    </div>
+
+    <script src="assets/js/api.js"></script>
+    <script src="assets/js/app.js"></script>
+    <script>
+      const dias = ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO'];
+      const tipos = ['DESAYUNO', 'ALMUERZO', 'CENA'];
+
+      window.eliminarComida = async function (id) {
+        if (!confirm('¿Eliminar esta comida del plan?')) return;
+        try {
+          await window.API.comidas.eliminar(id);
+          UI.toast('Comida eliminada', 'success');
+          location.reload();
+        } catch (e) { UI.toast('Error: ' + e.message, 'error'); }
+      };
+
+      document.addEventListener('mealplan:ready', async () => {
+        let plan;
+        try {
+          plan = await window.API.planes.activo();
+        } catch (e) {
+          document.getElementById('planTitulo').textContent = 'Sin plan activo';
+          document.getElementById('planFechas').textContent =
+            'No hay un plan semanal activo. Cree uno desde la sección de configuración o asigne su primera comida.';
+          return;
+        }
+
+        document.getElementById('planTitulo').textContent = 'Tu plan semanal';
+        document.getElementById('planFechas').textContent =
+          `Del ${plan.fechaInicio} al ${plan.fechaFin}`;
+
+        const comidas = await window.API.comidas.listar(plan.id);
+
+        // Agrupar comidas por día y tipo
+        const porSlot = {};
+        comidas.forEach(c => {
+          porSlot[`${c.diaSemana}|${c.tipoComida}`] = c;
+        });
+
+        const grid = document.getElementById('plannerGrid');
+        grid.innerHTML = dias.map(dia => `
+          <div class="day-col">
+            <h3>${UI.textoDia(dia)}</h3>
+            ${tipos.map(tipo => {
+              const c = porSlot[`${dia}|${tipo}`];
+              if (c) {
+                return `
+                  <div class="meal-slot">
+                    <strong>${UI.textoComida(tipo)}${c.hora ? ' · ' + c.hora.substring(0,5) : ''}</strong>
+                    <span class="receta-nom">${UI.esc(c.receta?.nombre || '—')}</span>
+                    <div class="meal-actions">
+                      <a onclick="eliminarComida(${c.id})">Quitar</a>
+                    </div>
+                  </div>
+                `;
+              } else {
+                return `
+                  <div class="meal-slot empty">
+                    <strong style="color: #9CA3AF;">${UI.textoComida(tipo)}</strong>
+                    <a href="asignar-comida.html?dia=${dia}&tipo=${tipo}" class="add-link">+ Asignar</a>
+                  </div>
+                `;
+              }
+            }).join('')}
+          </div>
+        `).join('');
+      });
+    </script>
+  </body>
+</html>

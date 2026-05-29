@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Acciones personalizadas de NetBeans para este proyecto Spring Boot.
+
+  Por defecto, NetBeans ejecuta proyectos Maven con exec-maven-plugin, lo cual
+  no funciona con Spring Boot porque Tomcat embebido y la inicialización del
+  framework requieren el goal spring-boot:run.
+
+  Este archivo le indica a NetBeans que use spring-boot:run al pulsar Run (F6),
+  Debug (Ctrl+F5) y Profile.
+-->
+<actions>
+    <action>
+        <actionName>run</actionName>
+        <goals>
+            <goal>spring-boot:run</goal>
+        </goals>
+    </action>
+    <action>
+        <actionName>debug</actionName>
+        <goals>
+            <goal>spring-boot:run</goal>
+        </goals>
+        <properties>
+            <jpda.listen>true</jpda.listen>
+            <spring-boot.run.jvmArguments>-Xdebug -agentlib:jdwp=transport=dt_socket,server=n,address=${jpda.address}</spring-boot.run.jvmArguments>
+        </properties>
+    </action>
+    <action>
+        <actionName>profile</actionName>
+        <goals>
+            <goal>spring-boot:run</goal>
+        </goals>
+        <properties>
+            <spring-boot.run.jvmArguments>${profiler.args.jvmargs.agent}</spring-boot.run.jvmArguments>
+        </properties>
+    </action>
+</actions>

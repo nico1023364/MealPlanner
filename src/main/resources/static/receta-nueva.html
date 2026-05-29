@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Meal Planner | Nueva receta</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="assets/css/base.css" />
+    <link rel="stylesheet" href="assets/css/layout.css" />
+    <link rel="stylesheet" href="assets/css/components.css" />
+    <link rel="stylesheet" href="assets/css/pages.css" />
+  </head>
+  <body data-page="new-recipe">
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar"></aside>
+      <main class="main-content">
+        <div class="main-content__inner">
+          <header class="topbar" id="topbar"></header>
+
+          <section class="page-header">
+            <div>
+              <span class="eyebrow">Recetas</span>
+              <h1 id="pageTitle">Nueva receta</h1>
+              <p>Define los datos básicos, los ingredientes y los pasos de preparación.</p>
+            </div>
+            <div class="inline-actions">
+              <a class="button button--secondary" href="recetas.html">Cancelar</a>
+              <button class="button button--primary" id="btnGuardar">Guardar receta</button>
+            </div>
+          </section>
+
+          <form id="recetaForm" onsubmit="return false;">
+            <section class="card" style="margin-bottom: 20px;">
+              <h2>Información básica</h2>
+              <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px;">
+                <label class="filter-field" style="grid-column: 1 / -1;">
+                  <span class="field-label">Nombre *</span>
+                  <input type="text" id="nombre" required maxlength="120" />
+                </label>
+                <label class="filter-field" style="grid-column: 1 / -1;">
+                  <span class="field-label">Descripción</span>
+                  <textarea id="descripcion" rows="3" style="font-family: inherit; padding: 10px; border-radius: 6px; border: 1px solid #E5E7EB;"></textarea>
+                </label>
+                <label class="filter-field">
+                  <span class="field-label">Tipo de comida *</span>
+                  <select id="tipoComida" required>
+                    <option value="DESAYUNO">Desayuno</option>
+                    <option value="ALMUERZO" selected>Almuerzo</option>
+                    <option value="CENA">Cena</option>
+                  </select>
+                </label>
+                <label class="filter-field">
+                  <span class="field-label">Tiempo preparación (min)</span>
+                  <input type="number" id="tiempoPreparacion" min="0" />
+                </label>
+                <label class="filter-field">
+                  <span class="field-label">Porciones</span>
+                  <input type="number" id="porciones" min="1" value="1" />
+                </label>
+                <label class="filter-field" style="display: flex; align-items: center; gap: 8px; padding-top: 28px;">
+                  <input type="checkbox" id="favorita" /> <span>Marcar como favorita</span>
+                </label>
+              </div>
+            </section>
+
+            <section class="card" style="margin-bottom: 20px;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h2>Ingredientes</h2>
+                <button type="button" class="button button--secondary" id="btnAddIng">+ Agregar ingrediente</button>
+              </div>
+              <div id="ingredientesContainer" style="margin-top: 16px;"></div>
+            </section>
+
+            <section class="card">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h2>Pasos de preparación</h2>
+                <button type="button" class="button button--secondary" id="btnAddPaso">+ Agregar paso</button>
+              </div>
+              <div id="pasosContainer" style="margin-top: 16px;"></div>
+            </section>
+          </form>
+        </div>
+      </main>
+    </div>
+
+    <script src="assets/js/api.js"></script>
+    <script src="assets/js/app.js"></script>
+    <script>
+      const editId = new URLSearchParams(location.search).get('id');
+      let ingredientesDisponibles = [];
+
+      function nuevaFilaIngrediente(ingId = '', cantidad = '', unidad = '') {
+        const div = document.createElement('div');
+        div.className = 'ingrediente-fila';
+        div.style.cssText = 'display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 10px; margin-bottom: 10px; align-items: end;';
+        div.innerHTML = `
+          <select class="ing-select" required>
+            <option value="">Seleccione ingrediente...</option>
+            ${ingredientesDisponibles.map(i =>
+              `<option value="${i.id}" ${ingId == i.id ? 'selected' : ''}>${UI.esc(i.nombre)} (${UI.esc(i.categoria.nombre)})</option>`
+            ).join('')}
+          </select>
+          <input type="number" step="0.01" min="0.01" placeholder="Cantidad" class="ing-cantidad" value="${cantidad}" required />
+          <input type="text" placeholder="Unidad (g, ml, unidad)" class="ing-unidad" value="${UI.esc(unidad)}" required maxlength="20" />
+          <button type="button" class="link-action" style="color: #C62828;" onclick="this.parentElement.remove()">Eliminar</button>
+        `;
+        return div;
+      }
+
+      function nuevaFilaPaso(orden = '', descripcion = '') {
+        const div = document.createElement('div');
+        div.className = 'paso-fila';
+        div.style.cssText = 'display: grid; grid-template-columns: 80px 1fr auto; gap: 10px; margin-bottom: 10px; align-items: end;';
+        div.innerHTML = `
+          <input type="number" min="1" placeholder="Orden" class="paso-orden" value="${orden}" required />
+          <input type="text" placeholder="Descripción del paso" class="paso-descripcion" value="${UI.esc(descripcion)}" required />
+          <button type="button" class="link-action" style="color: #C62828;" onclick="this.parentElement.remove()">Eliminar</button>
+        `;
+        return div;
+      }
+
+      document.getElementById('btnAddIng').addEventListener('click', () =>
+        document.getElementById('ingredientesContainer').appendChild(nuevaFilaIngrediente()));
+
+      document.getElementById('btnAddPaso').addEventListener('click', () => {
+        const cont = document.getElementById('pasosContainer');
+        cont.appendChild(nuevaFilaPaso(cont.children.length + 1));
+      });
+
+      document.getElementById('btnGuardar').addEventListener('click', async () => {
+        const data = {
+          nombre: document.getElementById('nombre').value.trim(),
+          descripcion: document.getElementById('descripcion').value.trim(),
+          tipoComida: document.getElementById('tipoComida').value,
+          tiempoPreparacion: parseInt(document.getElementById('tiempoPreparacion').value) || null,
+          porciones: parseInt(document.getElementById('porciones').value) || null,
+          favorita: document.getElementById('favorita').checked,
+          disponible: true,
+          ingredientes: [],
+          pasos: [],
+        };
+
+        if (!data.nombre) { UI.toast('El nombre es obligatorio', 'error'); return; }
+
+        document.querySelectorAll('.ingrediente-fila').forEach(f => {
+          const ingredienteId = f.querySelector('.ing-select').value;
+          const cantidad = parseFloat(f.querySelector('.ing-cantidad').value);
+          const unidad = f.querySelector('.ing-unidad').value.trim();
+          if (ingredienteId && cantidad && unidad) {
+            data.ingredientes.push({ ingredienteId: parseInt(ingredienteId), cantidad, unidad });
+          }
+        });
+
+        document.querySelectorAll('.paso-fila').forEach(f => {
+          const orden = parseInt(f.querySelector('.paso-orden').value);
+          const descripcion = f.querySelector('.paso-descripcion').value.trim();
+          if (orden && descripcion) data.pasos.push({ orden, descripcion });
+        });
+
+        try {
+          const btn = document.getElementById('btnGuardar');
+          btn.disabled = true; btn.textContent = 'Guardando...';
+          if (editId) {
+            await window.API.recetas.actualizar(editId, data);
+            UI.toast('Receta actualizada', 'success');
+          } else {
+            await window.API.recetas.crear(data);
+            UI.toast('Receta creada', 'success');
+          }
+          setTimeout(() => location.href = 'recetas.html', 600);
+        } catch (e) {
+          UI.toast('Error: ' + e.message, 'error');
+          const btn = document.getElementById('btnGuardar');
+          btn.disabled = false; btn.textContent = 'Guardar receta';
+        }
+      });
+
+      document.addEventListener('mealplan:ready', async () => {
+        try {
+          ingredientesDisponibles = await window.API.ingredientes.listar();
+
+          if (editId) {
+            document.getElementById('pageTitle').textContent = 'Editar receta';
+            const r = await window.API.recetas.obtener(editId);
+            document.getElementById('nombre').value = r.nombre;
+            document.getElementById('descripcion').value = r.descripcion || '';
+            document.getElementById('tipoComida').value = r.tipoComida;
+            document.getElementById('tiempoPreparacion').value = r.tiempoPreparacion || '';
+            document.getElementById('porciones').value = r.porciones || 1;
+            document.getElementById('favorita').checked = !!r.favorita;
+            const ic = document.getElementById('ingredientesContainer');
+            (r.ingredientes || []).forEach(i =>
+              ic.appendChild(nuevaFilaIngrediente(i.ingrediente.id, i.cantidad, i.unidad)));
+            const pc = document.getElementById('pasosContainer');
+            (r.pasos || []).forEach(p => pc.appendChild(nuevaFilaPaso(p.orden, p.descripcion)));
+          } else {
+            // Una fila vacía por defecto
+            document.getElementById('ingredientesContainer').appendChild(nuevaFilaIngrediente());
+            document.getElementById('pasosContainer').appendChild(nuevaFilaPaso(1));
+          }
+        } catch (e) { UI.toast('Error al cargar: ' + e.message, 'error'); }
+      });
+    </script>
+  </body>
+</html>

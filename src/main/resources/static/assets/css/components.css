@@ -1,0 +1,322 @@
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 6px 18px;
+}
+
+.brand__mark {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--primary);
+  color: #fff;
+  font-weight: 800;
+  box-shadow: 0 12px 26px rgba(63, 109, 99, .18);
+}
+
+.brand__text strong {
+  display: block;
+  font-size: .98rem;
+}
+
+.brand__text span {
+  display: block;
+  margin-top: 3px;
+  color: var(--text-soft);
+  font-size: .84rem;
+}
+
+.nav {
+  display: grid;
+  gap: 4px;
+}
+
+.nav__label {
+  margin: 10px 8px 6px;
+  color: var(--text-faint);
+  font-size: .74rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.nav__link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 0 12px;
+  border-radius: 12px;
+  color: var(--text-soft);
+  font-weight: 600;
+  transition: background .2s ease, color .2s ease;
+}
+
+.nav__link:hover,
+.nav__link.is-active {
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+}
+
+.nav__icon {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(63,109,99,.08);
+  color: var(--primary);
+  font-size: .82rem;
+  font-weight: 700;
+}
+
+.sidebar__meta {
+  margin-top: 18px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: #fbfcfc;
+}
+
+.sidebar__meta span {
+  display: block;
+  color: var(--text-soft);
+  font-size: .84rem;
+}
+
+.sidebar__meta strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 1rem;
+  letter-spacing: -.02em;
+}
+
+.sidebar__meta small {
+  display: block;
+  margin-top: 8px;
+  color: var(--text-soft);
+  line-height: 1.5;
+}
+
+.topbar__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-soft);
+  font-weight: 600;
+}
+
+.avatar {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  font-weight: 700;
+  font-size: .82rem;
+}
+
+.recipe-card {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fcfcfb;
+}
+
+.recipe-card__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.recipe-card__title {
+  font-size: 1.02rem;
+  letter-spacing: -.02em;
+}
+
+.recipe-card__text {
+  color: var(--text-soft);
+  line-height: 1.55;
+}
+
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.filter-field {
+  flex: 1 1 220px;
+  display: grid;
+  gap: 8px;
+}
+
+.checkbox-card {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fbfcfd;
+}
+
+.checkbox-card input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+
+.summary-box {
+  display: grid;
+  gap: 10px;
+}
+
+.summary-row {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.summary-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.note-box {
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: #fbfcfd;
+}
+
+.note-box p {
+  color: var(--text-soft);
+  line-height: 1.55;
+}
+
+.pill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ingredient-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+}
+
+.section-block {
+  display: grid;
+  gap: 14px;
+}
+
+.settings-list {
+  display: grid;
+  gap: 12px;
+}
+
+.setting-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.setting-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+/* ============================================================
+   Estilos adicionales para páginas dinámicas (MealPlan v1.0)
+   ============================================================ */
+
+.card {
+  background: white;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  padding: 22px 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.card h2 {
+  margin: 0;
+  font-size: 17px;
+  color: #1F3A5F;
+  font-weight: 700;
+}
+
+.card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.kpi-card {
+  background: white;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.kpi-card__label {
+  font-size: 12px;
+  color: #6B7280;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+}
+
+.kpi-card__value {
+  font-size: 32px;
+  font-weight: 800;
+  color: #2E5C8A;
+  line-height: 1;
+  margin-top: 4px;
+}
+
+.kpi-card__hint {
+  font-size: 12px;
+  color: #9CA3AF;
+}
+
+.empty-state {
+  padding: 8px 0;
+  color: #6B7280;
+}
+
+@media print {
+  .sidebar, .topbar, .page-header .inline-actions, .button { display: none !important; }
+  .main-content__inner { padding: 0 !important; }
+  body { background: white !important; }
+  .compras-categoria { break-inside: avoid; page-break-inside: avoid; }
+}

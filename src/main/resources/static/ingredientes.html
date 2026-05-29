@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Meal Planner | Ingredientes</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="assets/css/base.css" />
+    <link rel="stylesheet" href="assets/css/layout.css" />
+    <link rel="stylesheet" href="assets/css/components.css" />
+    <link rel="stylesheet" href="assets/css/pages.css" />
+  </head>
+  <body data-page="ingredients">
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar"></aside>
+      <main class="main-content">
+        <div class="main-content__inner">
+          <header class="topbar" id="topbar"></header>
+
+          <section class="table-card">
+            <div class="page-header">
+              <div>
+                <span class="eyebrow">Catálogo</span>
+                <h1>Ingredientes</h1>
+                <p>Administra el catálogo de ingredientes, su categoría y su precio de referencia.</p>
+              </div>
+              <div class="inline-actions">
+                <a class="button button--secondary" href="recetas.html">Recetas</a>
+                <a class="button button--primary" href="ingrediente-nuevo.html">Nuevo ingrediente</a>
+              </div>
+            </div>
+
+            <div class="filter-row" style="margin-bottom: 18px;">
+              <label class="filter-field">
+                <span class="field-label">Buscar</span>
+                <input type="text" id="filtroNombre" placeholder="Nombre de ingrediente" />
+              </label>
+              <label class="filter-field">
+                <span class="field-label">Categoría</span>
+                <select id="filtroCategoria">
+                  <option value="">Todas</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Nombre</th>
+                    <th>Categoría</th>
+                    <th>Unidad base</th>
+                    <th>Precio de referencia</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="ingredientesTbody">
+                  <tr><td colspan="5" style="text-align: center; padding: 30px; color: #6B7280;">Cargando ingredientes...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script src="assets/js/api.js"></script>
+    <script src="assets/js/app.js"></script>
+    <script>
+      let ingredientesCache = [];
+
+      function precioTexto(p) {
+        if (p == null || Number(p) === 0) return '<span style="color:#9CA3AF;">Sin precio</span>';
+        return '$ ' + Number(p).toLocaleString('es-CO');
+      }
+
+      function renderIngredientes(lista) {
+        const tbody = document.getElementById('ingredientesTbody');
+        if (lista.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 30px; color: #6B7280;">No hay ingredientes para mostrar.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = lista.map(i => `
+          <tr>
+            <td><strong>${UI.esc(i.nombre)}</strong></td>
+            <td>${UI.esc(i.categoria ? i.categoria.nombre : '-')}</td>
+            <td>${UI.esc(i.unidadBase)}</td>
+            <td>${precioTexto(i.precioReferencia)}</td>
+            <td>
+              <div class="table-actions">
+                <a class="link-action" href="ingrediente-editar.html?id=${i.id}">Editar</a>
+                <button class="link-action" type="button" onclick="eliminarIngrediente(${i.id})">Eliminar</button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      function aplicarFiltros() {
+        const nombre = document.getElementById('filtroNombre').value.toLowerCase();
+        const categoria = document.getElementById('filtroCategoria').value;
+        let filtradas = ingredientesCache;
+        if (nombre) filtradas = filtradas.filter(i => i.nombre.toLowerCase().includes(nombre));
+        if (categoria) filtradas = filtradas.filter(i => i.categoria && String(i.categoria.id) === categoria);
+        renderIngredientes(filtradas);
+      }
+
+      window.eliminarIngrediente = async function (id) {
+        if (!confirm('¿Eliminar este ingrediente? No podrá eliminarse si está en uso por alguna receta.')) return;
+        try {
+          await window.API.ingredientes.eliminar(id);
+          UI.toast('Ingrediente eliminado', 'success');
+          await cargar();
+        } catch (e) {
+          UI.toast('No se pudo eliminar: ' + e.message, 'error');
+        }
+      };
+
+      async function cargar() {
+        try {
+          ingredientesCache = await window.API.ingredientes.listar();
+          aplicarFiltros();
+        } catch (e) { UI.toast('Error al cargar ingredientes: ' + e.message, 'error'); }
+      }
+
+      document.addEventListener('mealplan:ready', async () => {
+        try {
+          const cats = await window.API.categorias.listar();
+          const sel = document.getElementById('filtroCategoria');
+          sel.innerHTML = '<option value="">Todas</option>' +
+            cats.map(c => `<option value="${c.id}">${UI.esc(c.nombre)}</option>`).join('');
+        } catch (e) { /* no bloqueante */ }
+
+        await cargar();
+        ['filtroNombre', 'filtroCategoria'].forEach(id =>
+          document.getElementById(id).addEventListener('input', aplicarFiltros));
+      });
+    </script>
+  </body>
+</html>
